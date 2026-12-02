@@ -43,11 +43,11 @@ jobs:
             package: book_defi
             cli: book-defi-data
             coverage: "76"
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-python.yml@87dc5e1c7e0416886a6371d5a101bb2ccba38edd # v1.1.1
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-python.yml@3d834bbacd11831c2779e7ae811b03c25c0609aa # review: validate uv.lock against project metadata
     with:
       working-directory: sources/${{ matrix.source }}
       python-version: ${{ matrix.python-version }}
-      # Installs from the source's uv.lock (uv sync --frozen --all-extras): the lake extra with the
+      # Installs from the source's uv.lock (uv sync --locked --all-extras): the lake extra with the
       # pinned data-lake-core commit, so the Bronze/Silver lake tests run instead of skipping, and
       # the dev extra (pytest, pytest-cov, ruff, mypy).
       coverage-threshold: ${{ matrix.coverage }}

@@ -43,7 +43,7 @@ jobs:
             package: book_defi
             cli: book-defi-data
             coverage: "76"
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-python.yml@3d834bbacd11831c2779e7ae811b03c25c0609aa # review: validate uv.lock against project metadata
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-python.yml@0b2a664563b0cced0087568a769b5c37350fa861 # v1.6.12
     with:
       working-directory: sources/${{ matrix.source }}
       python-version: ${{ matrix.python-version }}

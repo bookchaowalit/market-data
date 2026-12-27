@@ -11,7 +11,7 @@ from .policy import require_provider
 try:
     import httpx
 except ImportError:  # pragma: no cover - exercised in missing-dep environments
-    httpx = None  # type: ignore
+    httpx = None  # type: ignore[assignment]
 
 
 class UpstreamError(Exception):

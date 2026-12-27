@@ -32,7 +32,7 @@ def _load_shared():
         if str(scripts) not in sys.path:
             sys.path.insert(0, str(scripts))
     try:
-        from data_lake import product_adapter as pa  # type: ignore
+        from data_lake import product_adapter as pa  # type: ignore[import-untyped]
     except ImportError as exc:
         raise ImportError(
             "shared data_lake runtime not found: install the [lake] extra "
@@ -63,8 +63,8 @@ class LakeIngestError(RuntimeError):
 def _sync_exc():
     pa = _pa_mod()
     global LakeUnavailable, LakeIngestError
-    LakeUnavailable = pa.LakeUnavailable  # type: ignore
-    LakeIngestError = pa.LakeIngestError  # type: ignore
+    LakeUnavailable = pa.LakeUnavailable  # type: ignore[misc]
+    LakeIngestError = pa.LakeIngestError  # type: ignore[misc]
 
 
 def _contract():
@@ -269,7 +269,7 @@ def read_silver_rows(
     """Read the shared Silver Parquet projection for a product dataset."""
     _sync_exc()
     try:
-        from data_lake.silver import read_silver_rows as _read_shared_silver  # type: ignore
+        from data_lake.silver import read_silver_rows as _read_shared_silver  # type: ignore[import-untyped]
 
         return _read_shared_silver(
             data_lake_uri=data_lake_uri or default_data_lake_uri(),

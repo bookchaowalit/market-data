@@ -51,7 +51,7 @@ Sources: `README.md`, `sources/crypto/docs/UPGRADE-PLAN.md`, `sources/stock/docs
 
 | ID | As-Is → To-Be | Status | Owner | Evidence |
 |---|---|---|---|---|
-| G1 | `fsutil`, `lake`, `policy` คัดลอกซ้ำในแต่ละ source (`http_client` ที่ไม่มีใครใช้ถูกลบแล้ว 2026-12-28) → แยกเป็นโมดูลร่วม | todo | claude | `README.md` §History ("extracting them is the next step") |
+| G1 | `fsutil`, `lake`, `policy` คัดลอกซ้ำในแต่ละ source (`http_client` ที่ไม่มีใครใช้ถูกลบแล้ว 2026-12-28) → แยกเป็นโมดูลร่วม | todo | claude | `README.md` §History ("Extracting the rest into one shared package is still open") |
 | G2 | `rejected_by_reason` อยู่ใน stdout และ landing metadata เท่านั้น → แสดงใน `/v1/metadata` | todo | claude | `sources/*/docs/UPGRADE-PLAN.md` P2; ไม่พบใน `sources/*/src/*/api.py` |
 | G3 | coverage gate 76–79% → พื้น 80% | todo | claude | `.github/workflows/ci.yml` ("the 80% floor is an open follow-up") |
 | G4 | ไม่มี extra `dev` และ `[build-system]` → มีครบ | done | claude | `sources/*/pyproject.toml` (`dev = [`, `[build-system]`) |

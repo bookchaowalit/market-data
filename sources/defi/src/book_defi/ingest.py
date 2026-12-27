@@ -323,14 +323,6 @@ def project_history_csv(pools: list, output_dir: Path) -> Path:
     return filepath
 
 
-def save_yields(pools: list, output_dir: Optional[Path] = None):
-    return project_yields_csv(pools, Path(output_dir or OUTPUT_DIR))
-
-
-def append_history(pools: list, output_dir: Optional[Path] = None):
-    return project_history_csv(pools, Path(output_dir or OUTPUT_DIR))
-
-
 def _lake_ingest_yields(
     raw: bytes,
     pools: list,
@@ -577,29 +569,6 @@ def _run(argv: Optional[list[str]] = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0
-
-
-class DeFiYieldScraper:
-    """Wrapper class for scheduler compatibility (lake-first)."""
-
-    def __init__(self, chains=None, min_apy=5.0, categories=None, **kwargs):
-        self.chains = chains or DEFAULT_CHAINS
-        self.min_apy = min_apy
-        self.categories = categories
-        self.data_lake_uri = kwargs.get("data_lake_uri")
-        self.output_dir = Path(kwargs.get("output_dir") or OUTPUT_DIR)
-
-    async def run(self, **kwargs):
-        result = run_live_ingest(
-            chains=self.chains,
-            min_apy=self.min_apy,
-            output_dir=Path(kwargs.get("output_dir") or self.output_dir),
-            categories=self.categories,
-            write_history=True,
-            data_lake_uri=kwargs.get("data_lake_uri", self.data_lake_uri),
-            project_csv=True,
-        )
-        return [{"source": "defi_yields", "count": result["pools"], "lake": True}]
 
 
 if __name__ == "__main__":

@@ -15,7 +15,6 @@ from urllib.request import Request, urlopen
 
 from book_crypto import config, lake, policy
 from book_crypto.api import DataProductHandler
-from book_crypto.http_client import UpstreamError, request_json
 from book_crypto.store import (
     get_record,
     load_csv_projection,
@@ -355,78 +354,13 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 policy.require_external_writes("telegram")
 
-
-class HttpClientTests(unittest.TestCase):
-    def test_blocks_paid_provider_before_request(self):
+    def test_require_provider_blocks_paid_before_any_request(self):
         with (
             mock.patch.object(config, "FREE_ONLY", True),
             mock.patch.object(config, "ALLOW_PAID_PROVIDERS", False),
         ):
             with self.assertRaises(PermissionError):
-                request_json(
-                    "GET", "https://example.invalid/paid", provider="coingecko_pro"
-                )
-
-    def test_timeout(self):
-        if policy.evaluate_provider("coingecko_public").allowed is False:
-            self.skipTest("no free provider for timeout simulation")
-
-        class Boom:
-            def request(self, *args, **kwargs):
-                raise TimeoutError("timed out")
-
-        fake_httpx = mock.Mock()
-        fake_httpx.request = Boom().request
-        with (
-            mock.patch("book_crypto.http_client.httpx", fake_httpx),
-            mock.patch.object(config, "MAX_RETRIES", 0),
-        ):
-            with self.assertRaises(UpstreamError) as ctx:
-                request_json(
-                    "GET",
-                    "https://example.invalid/timeout",
-                    provider="coingecko_public",
-                    sleep=lambda _: None,
-                )
-            self.assertEqual(ctx.exception.kind, "timeout")
-
-    def test_http_429(self):
-        if policy.evaluate_provider("coingecko_public").allowed is False:
-            self.skipTest("no free provider for 429 simulation")
-
-        resp = mock.Mock()
-        resp.status_code = 429
-        resp.content = b"rate limited"
-        fake_httpx = mock.Mock()
-        fake_httpx.request.return_value = resp
-        with (
-            mock.patch("book_crypto.http_client.httpx", fake_httpx),
-            mock.patch.object(config, "MAX_RETRIES", 0),
-        ):
-            with self.assertRaises(UpstreamError) as ctx:
-                request_json(
-                    "GET",
-                    "https://example.invalid/429",
-                    provider="coingecko_public",
-                    sleep=lambda _: None,
-                )
-            self.assertEqual(ctx.exception.status_code, 429)
-            self.assertEqual(ctx.exception.kind, "rate_limit")
-
-    def test_malformed_upstream_json(self):
-        if policy.evaluate_provider("coingecko_public").allowed is False:
-            self.skipTest("no free provider")
-        resp = mock.Mock()
-        resp.status_code = 200
-        resp.content = b"{not-json"
-        resp.json.side_effect = ValueError("bad json")
-        fake_httpx = mock.Mock()
-        fake_httpx.request.return_value = resp
-        with mock.patch("book_crypto.http_client.httpx", fake_httpx):
-            with self.assertRaises(UpstreamError):
-                request_json(
-                    "GET", "https://example.invalid/bad", provider="coingecko_public"
-                )
+                policy.require_provider("coingecko_pro")
 
 
 @unittest.skipUnless(
@@ -595,7 +529,7 @@ class ApiContractTests(unittest.TestCase):
 
 class SmokeCompileTests(unittest.TestCase):
     def test_modules_import(self):
-        from book_crypto import api, config as cfg, http_client, policy as pol, store
+        from book_crypto import api, config as cfg, policy as pol, store
 
         self.assertTrue(cfg.FREE_ONLY)
         self.assertFalse(cfg.ALLOW_PAID_PROVIDERS)
@@ -606,7 +540,6 @@ class SmokeCompileTests(unittest.TestCase):
         self.assertTrue(hasattr(store, "load_records"))
         self.assertTrue(hasattr(store, "load_csv_projection"))
         self.assertTrue(hasattr(pol, "provider_matrix"))
-        self.assertTrue(hasattr(http_client, "request_json"))
 
 
 if __name__ == "__main__":

@@ -40,13 +40,6 @@ class ProviderDecision:
     reason: str
 
 
-def provider_status(name: str) -> str:
-    meta = PROVIDERS.get(name)
-    if not meta:
-        return "unknown"
-    return meta["status"]
-
-
 def evaluate_provider(name: str) -> ProviderDecision:
     meta = PROVIDERS.get(name)
     if meta is None:

@@ -101,11 +101,6 @@ def fetch_latest_raw(base: str, symbols: list[str]) -> tuple[bytes, dict]:
     }
 
 
-def fetch_latest(base: str, symbols: list) -> dict:
-    _raw, data = fetch_latest_raw(base, symbols)
-    return data
-
-
 def fetch_history_raw(
     base: str, symbols: list[str], days: int = 30
 ) -> tuple[bytes, list]:
@@ -126,11 +121,6 @@ def fetch_history_raw(
         for date, rates in sorted(data.get("rates", {}).items())
     ]
     return raw, history
-
-
-def fetch_history(base: str, symbols: list, days: int = 30) -> list:
-    _raw, history = fetch_history_raw(base, symbols, days=days)
-    return history
 
 
 def detect_trend(history: list, symbol: str, lookback: int = 7) -> dict:
@@ -223,15 +213,6 @@ def project_history_csv(data: dict, output_dir: Path) -> Path:
     atomic_append_csv(history_file, fieldnames, rows)
     print(f"  Projected +{len(rows)} history rows → {history_file}")
     return history_file
-
-
-# Backward-compatible aliases
-def save_rates(data: dict, output_dir: Path, trends: Optional[dict] = None):
-    return project_rates_csv(data, output_dir, trends)
-
-
-def append_history(data: dict, output_dir: Path):
-    return project_history_csv(data, output_dir)
 
 
 def print_summary(data: dict, trends: dict, threshold: float):
@@ -512,29 +493,6 @@ def _run(argv: Optional[list[str]] = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0
-
-
-class ExchangeRateScraper:
-    """Wrapper class for scheduler compatibility (lake-first)."""
-
-    def __init__(self, base=None, symbols=None, alert_threshold=0.5, **kwargs):
-        self.base = base or DEFAULT_BASE
-        self.symbols = symbols or DEFAULT_SYMBOLS
-        self.alert_threshold = alert_threshold
-        self.data_lake_uri = kwargs.get("data_lake_uri")
-        self.output_dir = Path(kwargs.get("output_dir") or OUTPUT_DIR)
-
-    async def run(self, **kwargs):
-        result = run_live_ingest(
-            base=self.base,
-            symbols=self.symbols,
-            output_dir=Path(kwargs.get("output_dir") or self.output_dir),
-            alert_threshold=self.alert_threshold,
-            fetch_history_flag=True,
-            data_lake_uri=kwargs.get("data_lake_uri", self.data_lake_uri),
-            project_csv=True,
-        )
-        return [{"source": "exchange_rates", "count": result["rates"], "lake": True}]
 
 
 if __name__ == "__main__":

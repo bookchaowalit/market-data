@@ -197,12 +197,6 @@ def fetch_quotes_raw(symbols: list[str]) -> tuple[bytes, list[dict], dict[str, b
     return landing_bytes, quotes, raw_by_symbol
 
 
-def fetch_quotes(symbols: list) -> list:
-    """Backward-compatible quote list fetch."""
-    _raw, quotes, _bodies = fetch_quotes_raw(symbols)
-    return quotes
-
-
 def _projection_timestamp() -> str:
     # UTC: readers (product_store.parse_ts / _freshness) treat naive stamps as
     # UTC, so a host-local stamp looked hours fresher (or older) than it was.
@@ -251,15 +245,6 @@ def project_history_csv(quotes: list[dict], output_dir: Path) -> Path:
     )
     print(f"  Projected +{len(quotes)} history rows → {filepath}")
     return filepath
-
-
-# Backward-compatible aliases
-def save_prices(quotes: list, output_dir: Optional[Path] = None):
-    return project_prices_csv(quotes, Path(output_dir or OUTPUT_DIR))
-
-
-def append_history(quotes: list, output_dir: Optional[Path] = None):
-    return project_history_csv(quotes, Path(output_dir or OUTPUT_DIR))
 
 
 def load_previous_prices(output_dir: Optional[Path] = None) -> dict:
@@ -550,27 +535,6 @@ def _run(argv: Optional[list[str]] = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0
-
-
-class StockPriceScraper:
-    """Wrapper class for scheduler compatibility (lake-first)."""
-
-    def __init__(self, symbols=None, alert_threshold=3.0, **kwargs):
-        self.symbols = symbols or DEFAULT_SYMBOLS
-        self.alert_threshold = alert_threshold
-        self.data_lake_uri = kwargs.get("data_lake_uri")
-        self.output_dir = Path(kwargs.get("output_dir") or OUTPUT_DIR)
-
-    async def run(self, **kwargs):
-        result = run_live_ingest(
-            symbols=self.symbols,
-            output_dir=Path(kwargs.get("output_dir") or self.output_dir),
-            alert_threshold=self.alert_threshold,
-            write_history=True,
-            data_lake_uri=kwargs.get("data_lake_uri", self.data_lake_uri),
-            project_csv=True,
-        )
-        return [{"source": "stocks", "count": result["quotes"], "lake": True}]
 
 
 if __name__ == "__main__":

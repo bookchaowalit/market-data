@@ -14,7 +14,6 @@ from urllib.request import Request, urlopen
 
 from book_defi import config, lake, policy
 from book_defi.api import DataProductHandler
-from book_defi.http_client import UpstreamError, request_json
 from book_defi.store import (
     get_record,
     load_csv_projection,
@@ -227,31 +226,13 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 policy.require_external_writes("telegram")
 
-
-class HttpClientTests(unittest.TestCase):
-    def test_blocks_pro(self):
-        with self.assertRaises(PermissionError):
-            request_json("GET", "https://example.invalid", provider="defillama_pro")
-
-    def test_timeout(self):
-        class Boom:
-            def request(self, *args, **kwargs):
-                raise TimeoutError("timed out")
-
-        fake = mock.Mock()
-        fake.request = Boom().request
+    def test_require_provider_blocks_paid_before_any_request(self):
         with (
-            mock.patch("book_defi.http_client.httpx", fake),
-            mock.patch.object(config, "MAX_RETRIES", 0),
+            mock.patch.object(config, "FREE_ONLY", True),
+            mock.patch.object(config, "ALLOW_PAID_PROVIDERS", False),
         ):
-            with self.assertRaises(UpstreamError) as ctx:
-                request_json(
-                    "GET",
-                    "https://example.invalid/timeout",
-                    provider="defillama_public",
-                    sleep=lambda _: None,
-                )
-            self.assertEqual(ctx.exception.kind, "timeout")
+            with self.assertRaises(PermissionError):
+                policy.require_provider("defillama_pro")
 
 
 @unittest.skipUnless(

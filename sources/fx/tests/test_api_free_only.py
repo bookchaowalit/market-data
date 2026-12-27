@@ -14,7 +14,6 @@ from urllib.request import Request, urlopen
 
 from book_fx import config, lake, policy
 from book_fx.api import DataProductHandler
-from book_fx.http_client import UpstreamError, request_json
 from book_fx.store import (
     get_record,
     load_csv_projection,
@@ -297,31 +296,13 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 policy.require_external_writes("telegram")
 
-
-class HttpClientTests(unittest.TestCase):
-    def test_blocks_paid_provider(self):
-        with self.assertRaises(PermissionError):
-            request_json("GET", "https://example.invalid/paid", provider="paid_fx_feed")
-
-    def test_timeout(self):
-        class Boom:
-            def request(self, *args, **kwargs):
-                raise TimeoutError("timed out")
-
-        fake_httpx = mock.Mock()
-        fake_httpx.request = Boom().request
+    def test_require_provider_blocks_paid_before_any_request(self):
         with (
-            mock.patch("book_fx.http_client.httpx", fake_httpx),
-            mock.patch.object(config, "MAX_RETRIES", 0),
+            mock.patch.object(config, "FREE_ONLY", True),
+            mock.patch.object(config, "ALLOW_PAID_PROVIDERS", False),
         ):
-            with self.assertRaises(UpstreamError) as ctx:
-                request_json(
-                    "GET",
-                    "https://example.invalid/timeout",
-                    provider="frankfurter_public",
-                    sleep=lambda _: None,
-                )
-            self.assertEqual(ctx.exception.kind, "timeout")
+            with self.assertRaises(PermissionError):
+                policy.require_provider("paid_fx_feed")
 
 
 @unittest.skipUnless(

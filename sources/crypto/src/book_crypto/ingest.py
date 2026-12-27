@@ -268,19 +268,6 @@ def project_trending_csv(trending: list, output_dir: Path) -> Path:
     return trending_file
 
 
-# Backward-compatible aliases used by older call sites / tests.
-def save_prices(data: dict, currencies: list, output_dir: Path):
-    return project_prices_csv(data, currencies, output_dir)
-
-
-def append_history(data: dict, currencies: list, output_dir: Path):
-    return project_history_csv(data, currencies, output_dir)
-
-
-def save_trending(trending: list, output_dir: Path):
-    return project_trending_csv(trending, output_dir)
-
-
 def print_alerts(data: dict, threshold: float, currencies: list):
     """Print alerts for coins with significant 24h moves."""
     alerts = []
@@ -566,29 +553,6 @@ def _run(argv: Optional[list[str]] = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0
-
-
-class CryptoPriceScraper:
-    """Wrapper class for scheduler compatibility (lake-first)."""
-
-    def __init__(self, coins=None, vs_currencies=None, alert_threshold=5.0, **kwargs):
-        self.coins = coins or DEFAULT_COINS
-        self.currencies = vs_currencies or DEFAULT_CURRENCIES
-        self.alert_threshold = alert_threshold
-        self.data_lake_uri = kwargs.get("data_lake_uri")
-        self.output_dir = Path(kwargs.get("output_dir") or OUTPUT_DIR)
-
-    async def run(self, **kwargs):
-        result = run_live_ingest(
-            coins=self.coins,
-            currencies=self.currencies,
-            output_dir=Path(kwargs.get("output_dir") or self.output_dir),
-            alert_threshold=self.alert_threshold,
-            fetch_trending_flag=True,
-            data_lake_uri=kwargs.get("data_lake_uri", self.data_lake_uri),
-            project_csv=True,
-        )
-        return [{"source": "crypto", "count": result["coins"], "lake": True}]
 
 
 if __name__ == "__main__":

@@ -14,7 +14,6 @@ from urllib.request import Request, urlopen
 
 from book_stock import config, lake, policy
 from book_stock.api import DataProductHandler
-from book_stock.http_client import UpstreamError, request_json
 from book_stock.store import (
     get_record,
     load_csv_projection,
@@ -312,40 +311,13 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 policy.require_external_writes("telegram")
 
-
-class HttpClientTests(unittest.TestCase):
-    def test_blocks_paid_provider_before_request(self):
+    def test_require_provider_blocks_paid_before_any_request(self):
         with (
             mock.patch.object(config, "FREE_ONLY", True),
             mock.patch.object(config, "ALLOW_PAID_PROVIDERS", False),
         ):
             with self.assertRaises(PermissionError):
-                request_json(
-                    "GET", "https://example.invalid/paid", provider="polygon_paid"
-                )
-
-    def test_timeout(self):
-        if not policy.evaluate_provider("yahoo_public").allowed:
-            self.skipTest("yahoo not free")
-
-        class Boom:
-            def request(self, *args, **kwargs):
-                raise TimeoutError("timed out")
-
-        fake_httpx = mock.Mock()
-        fake_httpx.request = Boom().request
-        with (
-            mock.patch("book_stock.http_client.httpx", fake_httpx),
-            mock.patch.object(config, "MAX_RETRIES", 0),
-        ):
-            with self.assertRaises(UpstreamError) as ctx:
-                request_json(
-                    "GET",
-                    "https://example.invalid/timeout",
-                    provider="yahoo_public",
-                    sleep=lambda _: None,
-                )
-            self.assertEqual(ctx.exception.kind, "timeout")
+                policy.require_provider("polygon_paid")
 
 
 @unittest.skipUnless(

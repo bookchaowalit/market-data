@@ -20,8 +20,12 @@ The data product ids (`book-crypto-data`, `book-stock-data`, `book-fx-data`,
 Merged on 2026-10-13 from `market-crypto-data`, `market-stock-data`,
 `market-fx-rate-data` and `market-defi-yield-data` (now archived) with their
 full git history, rewritten under `sources/<name>/`. Shared modules
-(`fsutil`, `http_client`, most of `lake`, `policy`) are still duplicated per
-source; extracting them is the next step.
+(`fsutil`, `api`, `policy`, most of `lake`) are still duplicated per source; the
+unused `http_client` was removed. Extracting the rest into one shared package is
+still open: `data-lake-pipelines` runs each source straight from its checkout with
+`PYTHONPATH=sources/<name>/src` and no install, so a uv path dependency on a sibling
+package would not resolve there. Any extraction has to keep `book_<name>` importable
+from its own `src/` alone.
 
 ## Develop and test
 
